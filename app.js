@@ -4,6 +4,7 @@ import {resolveSpeedSegments} from './speed-map.js';
 import {sourcePage,sourceCoordinateSpeeds} from './source-map.js';
 import {brakesForDirection} from './brake-map.js';
 const STORAGE_KEY = 'trainnote-html-v1';
+const SHARE_URL = 'https://ebjikbr1.github.io/poehali-offline-site/poehali.html';
 let storedState = null;
 try { storedState = localStorage.getItem(STORAGE_KEY); } catch {}
 const hadSaved = storedState !== null;
@@ -108,6 +109,7 @@ function drawTrainModal(){
     </div><footer><button class="quiet" type="button" data-action="close-modal">Отмена</button><button class="action">Сохранить</button></footer></form></div>`;
 }
 function drawModal(){
+  if(modal.type==='share-link')return `<div class="modal-shade" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-label="Поделиться"><header>Поделиться</header><div class="body source-choice-list"><button class="source-choice" type="button" data-action="copy-share-link">Скопировать ссылку</button><button class="source-choice" type="button" data-action="native-share-link">Поделиться через системное меню</button>${modal.message?`<p role="status">${esc(modal.message)}</p>`:''}${modal.manual?`<input type="text" readonly aria-label="Ссылка для копирования" value="${esc(SHARE_URL)}" onclick="this.select()">`:''}</div><footer><button class="quiet" type="button" data-action="close-modal">Закрыть</button></footer></div></div>`;
   if(modal.type==='install-pwa-help')return `<div class="modal-shade" data-action="close-modal"><div class="modal"><header>Установка «Поехали»</header><div class="body"><p>Откройте страницу в браузере телефона и выберите в его меню «Установить приложение» или «Добавить на главный экран».</p><p>После первого открытия с сетью данные сохранятся для работы без интернета.</p></div><footer><button class="quiet" data-action="close-modal">Закрыть</button></footer></div></div>`;
   if(modal.type==='source-route'){
     const routes=Object.entries(sourceMap?.routes||{}).map(([id,route])=>{
@@ -163,7 +165,7 @@ function drawSettings(){
   else if(settingsPage==='interface')body=`<label class="settings-row"><span>Норма на сегодня по шестидневке</span><small>Норма на сегодня по пятидневке вместо шестидневки</small><input type="checkbox" name="fiveDayNorm" ${s.fiveDayNorm?'checked':''}></label><form data-form="settings">${settingsInput('Количество секций по умолчанию','defaultSections')}${settingsInput('Количество цифр в счётчике','counterDigits')}${settingsInput('Уклон по умолчанию','defaultGradient','‰')}${settingsInput('Нажатие на 100 т по умолчанию','defaultPressure')}<button class="action settings-save">Сохранить</button></form>`;
   else if(settingsPage==='tracker')body=`<div class="settings-row"><span>Электронная карта</span><small>${profile.length} отрезков профиля, ${waypoints.length} GPS-точек; скорости по категориям из нового источника</small></div>${settingsRow('Отображение','display')}<label class="settings-row"><span>Сохранять время остановок</span><input type="checkbox" name="stationRecording" ${s.stationRecording?'checked':''}></label><label class="settings-row"><span>Предупреждать о снижении скорости</span><input type="checkbox" name="alertSpeedChanges" ${s.alertSpeedChanges?'checked':''}></label><form data-form="tracker-settings"><label class="settings-row settings-input"><span>Длина поезда, м</span><input name="trainLength" type="number" min="0" step="1" value="${esc(state.tracker.trainLength)}"></label><label class="settings-row settings-input"><span>Расстояние до снижения скорости, м</span><input name="alertBefore" type="number" min="0" step="1" value="${esc(s.alertBefore)}"></label><button class="action settings-save">Сохранить</button></form>${settingsRow('Предупреждения','limits')}${settingsRow('Стоянки','stations')}<button class="settings-row" data-action="install-pwa"><span>Скачать и установить PWA</span><small>Установить «Поехали» для работы без интернета</small></button>`;
   else if(settingsPage==='timezone')body=`<div class="settings-row">Часовой пояс устройства: ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</div>`;
-  else if(settingsPage==='version')body='<div class="settings-row">Блокнот машиниста 0.6.9 · HTML</div>';
+  else if(settingsPage==='version')body='<div class="settings-row">Блокнот машиниста 0.6.10 · HTML</div>';
   else body='<div class="settings-row">Настройка доступна в установленном приложении.</div>';
   app.innerHTML=`${header(settingsPage?({'database':'База данных','interface':'Настройки интерфейса','display':'Отображение','fuel':'Расчёт топлива','tariff':'Тарифная ставка и надбавки','tracker':'Настройки "Поехали"'}[settingsPage]||'Настройки'):'Настройки')}<main class="settings-page">${body}</main>${modal?drawModal():''}`;
 }
@@ -208,7 +210,7 @@ function drawTracker(){
   const lengthOverlay=lengthMode?`<div class="length-overlay"><span>${lengthMode===1?'Поезд':'Локомотив'}</span><button data-action="length-down">−</button><strong>${lengthMode===1?state.tracker.trainLength:state.tracker.locoLength}</strong><button data-action="length-up">+</button></div>`:'';
   const gpsLabel=gpsMessage||({off:'GPS выключен. Нажмите для включения',searching:'Поиск координат',fixed:'Координаты получены',outside:'Координаты вне карты',error:'Ошибка GPS'}[gpsStatus]);
   const gpsNotice=gpsMessage?`<div class="gps-notice gps-notice-${gpsStatus}" role="status">${esc(gpsMessage)}</div>`:'';
-  app.innerHTML=`<div class="tracker-wrap"><div class="tracker"><div class="tracker-head"><button class="coord" data-action="coordinate-view" title="Переключить координаты">${position}</button><button class="gps gps-${gpsStatus}" data-action="gps" title="${esc(gpsLabel)}" aria-label="${esc(gpsLabel)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.62 1 17.28 6.67 15.16 8.79 13.04 6.67 11.62 8.09 13.95 10.41 12.79 11.58 13.24 12.04C14.17 11.61 15.31 11.77 16.07 12.54L12.54 16.07C11.77 15.31 11.61 14.17 12.04 13.24L11.58 12.79 10.41 13.95 8.09 11.62 6.67 13.04 8.79 15.16 6.67 17.28 1 11.62 3.14 9.5 5.26 11.62 6.67 10.21 3.84 7.38C3.06 6.6 3.06 5.33 3.84 4.55L4.55 3.84C5.33 3.06 6.6 3.06 7.38 3.84L10.21 6.67 11.62 5.26 9.5 3.14 11.62 1M18 14A4 4 0 0 1 14 18V16A2 2 0 0 0 16 14H18M22 14A8 8 0 0 1 14 22V20A6 6 0 0 0 20 14H22Z"/></svg></button><button data-action="toggle-k" title="Повторно определить координаты поезда" aria-label="К 1: повторно определить координаты поезда">К 1</button><button data-action="toggle-way">П ${state.tracker.way}</button><button data-action="toggle-even">${state.tracker.even?'ЧЕТ':'НЕЧЕТ'}</button><button class="clock" data-action="stopwatch" id="tracker-clock"></button></div><canvas class="tracker-canvas" id="profile-canvas"></canvas>${gpsNotice}<button class="train-target" data-action="length-cycle" aria-label="Длина поезда и локомотива"></button><button class="tracker-back" data-action="home">‹</button>${followTrain?"":`<button class="tracker-center" data-action="center-train" aria-label="Центрировать на поезде" title="Центрировать на поезде">◎</button>`}<div class="tracker-bottom"><button class="icon" data-action="stations">▤</button><button data-action="scale-down">−</button><span>${state.tracker.scale}</span><button data-action="scale-up">+</button><button data-action="position">${nextLightDistance()} м</button><span class="spacer"></span><button data-action="speed">V ${state.tracker.speed==null?'—':state.tracker.speedPrecise?state.tracker.speed.toFixed(2):Math.round(state.tracker.speed)}</button><button data-action="position">Уч ${state.tracker.sector}</button><button class="icon" data-action="tracker-settings" title="Настройки">⚙</button></div>${lengthOverlay}${overlay}</div>${modal?drawModal():''}</div>`;
+  app.innerHTML=`<div class="tracker-wrap"><div class="tracker"><div class="tracker-head"><button class="coord" data-action="coordinate-view" title="Переключить координаты">${position}</button><button class="gps gps-${gpsStatus}" data-action="gps" title="${esc(gpsLabel)}" aria-label="${esc(gpsLabel)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.62 1 17.28 6.67 15.16 8.79 13.04 6.67 11.62 8.09 13.95 10.41 12.79 11.58 13.24 12.04C14.17 11.61 15.31 11.77 16.07 12.54L12.54 16.07C11.77 15.31 11.61 14.17 12.04 13.24L11.58 12.79 10.41 13.95 8.09 11.62 6.67 13.04 8.79 15.16 6.67 17.28 1 11.62 3.14 9.5 5.26 11.62 6.67 10.21 3.84 7.38C3.06 6.6 3.06 5.33 3.84 4.55L4.55 3.84C5.33 3.06 6.6 3.06 7.38 3.84L10.21 6.67 11.62 5.26 9.5 3.14 11.62 1M18 14A4 4 0 0 1 14 18V16A2 2 0 0 0 16 14H18M22 14A8 8 0 0 1 14 22V20A6 6 0 0 0 20 14H22Z"/></svg></button><button data-action="toggle-k" title="Повторно определить координаты поезда" aria-label="К 1: повторно определить координаты поезда">К 1</button><button data-action="toggle-way">П ${state.tracker.way}</button><button data-action="toggle-even">${state.tracker.even?'ЧЕТ':'НЕЧЕТ'}</button><button class="clock" data-action="stopwatch" id="tracker-clock"></button></div><canvas class="tracker-canvas" id="profile-canvas"></canvas>${gpsNotice}<button class="train-target" data-action="length-cycle" aria-label="Длина поезда и локомотива"></button><button class="tracker-back" data-action="home">‹</button>${followTrain?"":`<button class="tracker-center" data-action="center-train" aria-label="Центрировать на поезде" title="Центрировать на поезде">◎</button>`}<div class="tracker-bottom"><button class="icon" data-action="stations">▤</button><button data-action="scale-down">−</button><span>${state.tracker.scale}</span><button data-action="scale-up">+</button><button data-action="position">${nextLightDistance()} м</button><span class="spacer"></span><button data-action="speed">V ${state.tracker.speed==null?'—':state.tracker.speedPrecise?state.tracker.speed.toFixed(2):Math.round(state.tracker.speed)}</button><button data-action="position">Уч ${state.tracker.sector}</button><button class="icon" data-action="share-link" title="Поделиться" aria-label="Поделиться"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button><button class="icon" data-action="tracker-settings" title="Настройки">⚙</button></div>${lengthOverlay}${overlay}</div>${modal?drawModal():''}</div>`;
   if(sourceMap){
     const category=document.createElement('button');category.dataset.action='source-category';category.className='source-category-button';category.title='Категория поезда';category.textContent=`🚆 ${sourceMap.categories[state.tracker.trainCategory]||'Грузовой'}`;
     document.querySelector('.tracker-head [data-action="toggle-k"]').after(category);
@@ -628,11 +630,36 @@ document.addEventListener('visibilitychange',()=>{
 function navigate(target){modal=null;drawer=false;screen=target;render();}
 function openModal(type,extra={}){modal={type,...extra};if(screen==='list')drawList();else if(screen==='tracker')drawTracker();else if(screen==='day')drawDay();else if(screen==='settings')drawSettings();else drawHome();}
 function exportData(){const blob=new Blob([JSON.stringify({format:'trainnote-html-v1',exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`trainnote-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+async function copyShareLink(){
+  if(navigator.clipboard && typeof navigator.clipboard.writeText==='function'){
+    try{await navigator.clipboard.writeText(SHARE_URL);return true;}catch{}
+  }
+  const field=document.createElement('textarea');
+  field.value=SHARE_URL;field.readOnly=true;
+  field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+  document.body.appendChild(field);
+  try{field.focus();field.select();field.setSelectionRange(0,field.value.length);return !!document.execCommand('copy');}
+  catch{return false;}finally{field.remove();}
+}
 let listReturn='home';
 app.addEventListener('click',async event=>{
   const el=event.target.closest('[data-action]');if(!el)return;
   const action=el.dataset.action,id=el.dataset.id;
   if((action==='close-modal'||action==='close-drawer') && el!==event.target && !event.target.closest('button[data-action]'))return;
+  if(action==='share-link'){openModal('share-link');return;}
+  if(action==='copy-share-link'){
+    const copied=await copyShareLink();
+    if(modal?.type==='share-link')openModal('share-link',{message:copied?'Ссылка скопирована':'Выделите ссылку и скопируйте вручную.',manual:!copied});
+    return;
+  }
+  if(action==='native-share-link'){
+    if(typeof navigator.share!=='function'){
+      openModal('share-link',{message:'Системное меню недоступно в этом браузере. Скопируйте ссылку.'});return;
+    }
+    try{await navigator.share({title:'Поехали',url:SHARE_URL});if(modal?.type==='share-link'){modal=null;render();}}
+    catch(error){if(error?.name!=='AbortError'&&modal?.type==='share-link')openModal('share-link',{message:'Не удалось открыть системное меню. Скопируйте ссылку.'});}
+    return;
+  }
   if(action==='drawer'){drawer=true;drawHome();return;}
   if(action==='close-drawer'){drawer=false;drawHome();return;}
   if(action==='close-modal'){modal=null;render();return;}
